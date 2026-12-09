@@ -2154,7 +2154,7 @@ dialog.lightbox::backdrop { background: transparent; }
 
 /* the tour: the main screen in a viewfinder, its points lit up one by one and joined to their labels */
 .sl-tour .sl-pin { display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 3.5vh, 40px); padding: clamp(40px, 6vw, 80px) 0 0; }
-.fx .sl-tour { height: calc(100vh + (var(--steps, 5) + 1) * 42vh); }
+.fx .sl-tour { height: calc(100vh + (var(--steps, 5) + 2) * 42vh); } /* a share for each point, and one at the end to see the whole screen again */
 .fx .sl-tour .sl-pin { padding: 64px 0 28px; }
 .sl-tour-head { text-align: center; }
 .sl-tour-head .label { margin: 0; }
@@ -2187,7 +2187,7 @@ dialog.lightbox::backdrop { background: transparent; }
   position: relative; overflow: hidden; aspect-ratio: var(--ar, 3.05); border-radius: 8px; background: #0b1428;
   box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .95), 0 0 0 1px rgba(255, 255, 255, .1);
 }
-/* --z: how far the phone camera has zoomed in (script.js); registered so it glides along with the zoom */
+/* --z: how far the camera has zoomed in (script.js); registered so it glides along with the zoom */
 @property --z { syntax: "<number>"; inherits: true; initial-value: 1; }
 .sl-canvas {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0;
@@ -2196,6 +2196,10 @@ dialog.lightbox::backdrop { background: transparent; }
 .sl-canvas img { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; }
 .sl-dot { position: absolute; z-index: 2; width: 0; height: 0; scale: calc(1 / var(--z, 1)); } /* the same size however far the screen is zoomed */
 .sl-frame-zoom { display: none; }
+.fx .sl-frame-zoom { /* how far the camera has zoomed in, over the frame's right corner */
+  position: absolute; right: 14px; bottom: 100%; display: block; margin-bottom: 8px;
+  font-family: var(--mono); font-size: .64rem; letter-spacing: .14em; color: var(--accent); font-variant-numeric: tabular-nums;
+}
 .sl-dot::before {
   content: ""; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
   background: var(--accent); border: 3px solid #0b0d05;
@@ -2232,6 +2236,14 @@ dialog.lightbox::backdrop { background: transparent; }
 .fx .sl-lines path { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .fx .sl-lines path.is-on { stroke-dashoffset: 0; }
 .sl-lines path.is-now { stroke: rgba(var(--accent-rgb), .9); }
+/* computers and tablets: while the camera is zoomed in, the points already seen fade back; at the end,
+   pulled back to the whole screen, every label lights up again, joined to its point (script.js) */
+@media (min-width: 761px) {
+  .fx .sl-dot::before { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), opacity .4s ease; }
+  .fx .sl-tour-stage:not(.is-wide) .sl-dot.is-on:not(.is-now)::before { opacity: .35; }
+  .fx .sl-tour-stage.is-wide .sl-card.is-on { opacity: 1; }
+  .fx .sl-tour-stage.is-wide .sl-lines path.is-on { stroke: rgba(var(--accent-rgb), .55); }
+}
 .sl-scrub { display: none; }
 .fx .sl-scrub { display: block; width: min(420px, 60%); height: 2px; margin: 0 auto; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .1); }
 .sl-scrub span { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: scaleX(0); transform-origin: left; }
@@ -2307,10 +2319,7 @@ dialog.lightbox::backdrop { background: transparent; }
 
   /* the tour on a phone: the screen across the top, zooming in on each point in turn, and the
      current label under it (or, with less motion, every label in a list) */
-  .fx .sl-frame-zoom {
-    position: absolute; right: 10px; bottom: 100%; display: block; margin-bottom: 8px;
-    font-family: var(--mono); font-size: .64rem; letter-spacing: .14em; color: var(--accent); font-variant-numeric: tabular-nums;
-  }
+  .fx .sl-frame-zoom { right: 10px; }
   /* zoomed in, each point is marked by the corners of a focus box around it instead of a dot, so the
      button or number it points at stays in plain sight; the box locks on as the camera arrives */
   .fx .sl-dot::before {
