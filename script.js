@@ -95,6 +95,7 @@
     prev: '<path d="M15 5l-7 7 7 7"/>',
     next: '<path d="M9 5l7 7-7 7"/>',
     // contact form
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.8 8.2 6 8.2-6"/>',
     sheet: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.5h16M4 14.5h16M10 4v16"/>',
     chat: '<path d="M20.5 11.6a8.1 8.1 0 0 1-11.9 7.2L3.5 20l1.3-4.6A8.1 8.1 0 1 1 20.5 11.6z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
@@ -868,9 +869,9 @@
   else edgeGlow(ctCard);
 
   // "What happens next", along the bottom of the panel: a card for each step, joined by arrows. With
-  // the form on, the visitor's step ("You're here") has a light running round its edge, and its bar
-  // fills up as they fill in the form; once their message is sent it gets a check mark and the next
-  // card takes over. Each card's status (Done, You're here, Up next, Final step) follows along.
+  // the form on, the cards follow it: the card for the part the visitor is filling in ("You're here")
+  // has a light running round its edge and a bar that fills up as they type, each card gets a check
+  // mark once its part is done, and when they press Send the card after the form lights up.
   var stepsEl = $("#cf-steps");
   var steps = Array.isArray(S.contactSteps) ? S.contactSteps.filter(function (s) { return s && has(s.title); }) : [];
   var stepItems = steps.map(function (s, i) {
@@ -886,24 +887,34 @@
     return li;
   });
   if (!stepItems.length) $("#ct-next").remove();
-  var stepTimer = 0;
-  var markStep = function (n) {
+  var stepTimer = 0, stepNow = -1;
+  // paints the cards. done: true or false for each card. at: the card the visitor is on. how: "form"
+  // (they're filling in its part, and fill says how far along they are, 0 to 1), "ready" (the whole
+  // form is filled in, so the card after it waits for Send) or "sent" (their message has gone)
+  var markSteps = function (done, at, how, fill) {
     clearTimeout(stepTimer);
-    var moving = n > 0 && !noMotion && stepItems[n - 1] && stepItems[n - 1].classList.contains("is-now");
-    var last = stepItems.length - 1;
+    var last = stepItems.length - 1, lit = how !== "ready";
+    var after = -1; // the next card still to come: "Up next"
+    for (var j = at + 1; lit && after < 0 && j <= last; j++) if (!done[j]) after = j;
     stepItems.forEach(function (li, i) {
-      li.classList.toggle("is-done", i < n);
-      li.classList.toggle("is-next", i === n + 1);
-      if (i !== n) { li.classList.remove("is-now", "is-waiting"); li.removeAttribute("aria-current"); }
-      $(".ct-step-status", li).textContent = i < n ? "Done" : i === n ? "You're here" : i === n + 1 ? "Up next" : i === last ? "Final step" : "Later";
+      var here = i === at;
+      li.classList.toggle("is-done", !!done[i]);
+      li.classList.toggle("is-next", i === after || (here && !lit));
+      li.classList.toggle("is-ready", here && !lit);
+      li.classList.toggle("is-waiting", here && how === "sent"); // under way: the bar sweeps along
+      if (!(here && lit)) { li.classList.remove("is-now"); li.removeAttribute("aria-current"); }
+      $(".ct-step-status", li).textContent = done[i] ? "Done"
+        : here ? (how === "sent" ? "Reply on its way" : how === "ready" ? "Press Send" : "You're here")
+        : i === after ? "Up next" : i === last ? "Final step" : "Later";
     });
-    var li = stepItems[n];
+    var li = lit && stepItems[at];
+    var moving = li && stepNow >= 0 && at > stepNow && !noMotion;
+    stepNow = li ? at : -1;
     if (!li) return;
+    li.style.setProperty("--fill", (fill || 0).toFixed(3));
     li.setAttribute("aria-current", "step");
-    // the visitor's own step fills up as they fill in the form; a later one just shows it's under way
-    li.classList.toggle("is-waiting", n > 0);
-    // moving on: the finished card settles first, then the next one lights up
-    if (moving) stepTimer = setTimeout(function () { li.classList.add("is-now"); }, 650);
+    // moving on to a later card: the finished one settles first, then the next one lights up
+    if (moving && !li.classList.contains("is-now")) stepTimer = setTimeout(function () { li.classList.add("is-now"); }, 650);
     else li.classList.add("is-now");
   };
 
@@ -915,7 +926,6 @@
   if (card && form && has(S.contactFormUrl)) {
     card.hidden = false;
     ctPanel.classList.add("has-form");
-    markStep(0);
     $(".cf-send-icon", form).appendChild(icon("send"));
     $all(".cf-ok", form).forEach(function (s) { s.appendChild(icon("check")); });
     var note = $(".cf-note", form);
@@ -930,6 +940,34 @@
       var el = $("input, textarea", wrap);
       return { wrap: wrap, el: el, min: el.tagName === "TEXTAREA" ? 10 : el.name === "name" ? 2 : 1, ok: false };
     });
+
+    // the fields each "What happens next" card follows (its "fields" in content.js). If no card says,
+    // the first card follows the whole form. The card after the last of them lights up on Send.
+    var byName = {};
+    fields.forEach(function (f) { byName[f.el.name] = f; });
+    var stepParts = steps.map(function (s) {
+      return (Array.isArray(s.fields) ? s.fields : []).map(function (n) { return byName[n]; }).filter(Boolean);
+    });
+    if (stepParts.length && !stepParts.some(function (p) { return p.length; })) stepParts[0] = fields.slice();
+    var formEnd = stepParts.reduce(function (end, p, i) { return p.length ? i : end; }, -1);
+    var isSent = false;
+    var followForm = function () {
+      if (!stepItems.length) return;
+      var at = -1, before = true;
+      var done = stepParts.map(function (p, i) {
+        if (i > formEnd) return false;
+        var d = p.length ? p.every(function (f) { return f.ok; }) : before; // a card with no fields: done once those before it are
+        if (!d && at < 0) at = i;
+        before = before && d;
+        return d;
+      });
+      if (isSent || at < 0) return markSteps(done, formEnd + 1, isSent ? "sent" : "ready");
+      // how far along the visitor's card is: a finished field counts in full, one being typed in partly
+      var part = stepParts[at];
+      markSteps(done, at, "form", part.reduce(function (sum, f) {
+        return sum + (f.ok ? 1 : Math.min(f.el.value.trim().length / f.min, 1) * .6);
+      }, 0) / part.length);
+    };
 
     // a ripple in the page background, starting from an element (the background script draws it)
     var wave = function (el, amp, life) {
@@ -955,7 +993,7 @@
       });
       var all = done === fields.length;
       bar.style.transform = "scaleX(" + done / fields.length + ")";
-      stepsEl.style.setProperty("--fill", (done / fields.length).toFixed(3)); // the "Share your idea" card fills up too
+      followForm(); // the "What happens next" cards follow along
       meter.textContent = all ? "Ready to send" : done + " of " + fields.length + " completed";
       form.classList.toggle("is-ready", all);
       if (all && typing && cfStatus.classList.contains("is-error")) say(""); // the visitor has fixed what was missing
@@ -1035,8 +1073,8 @@
             resetButton();
             say("");
             form.hidden = false;
+            isSent = false;
             refresh(false);
-            markStep(0);
             $("#cf-name").focus();
           },
         }, "Send another message"));
@@ -1044,7 +1082,8 @@
       form.hidden = true;
       form.parentNode.insertBefore(panel, form.nextSibling);
       panel.focus({ preventScroll: true });
-      markStep(1); // "share your idea" is done; the next step lights up
+      isSent = true;
+      followForm(); // the card after the form lights up: the reply is on its way
       // a wave across the whole page background, then a second, softer one
       wave(mark, 34, 3200);
       setTimeout(function () { wave(mark, 18, 2600); }, 380);

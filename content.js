@@ -51,12 +51,14 @@ window.SITE = {
   contactHeadline: "Let's make something *lovely* together.",
   contactText:
     "Tell me what's slowing your team down, and I'll get back to you with ideas and a rough plan.",
-  // "What happens next", along the bottom of the contact panel: the steps after someone writes to you.
-  // icon: mail | chat | plan
+  // "What happens next", along the bottom of the contact panel. The cards follow the form: each one
+  // lights up while the visitor fills in its part (fields: name | email | message), gets a check mark
+  // once that part is done, and the card after them lights up when they press Send.
+  // icon: user | chat | mail | plan
   contactSteps: [
-    { icon: "mail", title: "Share your idea", text: "A few lines about your goals and how your team works today." },
-    { icon: "chat", title: "Get a reply by email", text: "I'll come back with questions, suggestions and a rough plan." },
-    { icon: "plan", title: "Agree on the details", text: "We settle the scope, timeline and cost before any work begins." },
+    { icon: "user", title: "Introduce yourself", text: "Your name and the email address I should reply to.", fields: ["name", "email"] },
+    { icon: "chat", title: "Share your idea", text: "A few lines about your goals and how your team works today.", fields: ["message"] },
+    { icon: "mail", title: "Get a reply", text: "I'll email you questions and a rough plan, then we agree on scope, timeline and cost." },
   ],
   // Where else clients can find you: each one shows as its logo under your email in the contact panel
   // (GitHub, LinkedIn and Facebook also as links in the footer). Leave one "" to hide its logo.

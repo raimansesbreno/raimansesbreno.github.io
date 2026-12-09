@@ -1208,6 +1208,10 @@ em { font-style: italic; }
 .ct-step.is-now .ct-step-status { color: var(--accent); border-color: rgba(var(--accent-rgb), .4); background: rgba(var(--accent-rgb), .08); }
 .ct-step.is-now .ct-step-status::before { opacity: 1; box-shadow: 0 0 8px var(--accent); animation: ct-blink 1.6s ease-in-out infinite; }
 @keyframes ct-blink { 50% { opacity: .3; } }
+/* the form is filled in: the card after it waits for Send */
+.ct-step.is-ready { border-color: rgba(var(--accent-rgb), .22); }
+.ct-step.is-ready .ct-step-status { color: var(--accent); border-color: rgba(var(--accent-rgb), .4); }
+.ct-step.is-ready .ct-step-status::before { opacity: 1; animation: ct-blink 1.1s ease-in-out infinite; }
 
 /* the words, then the bar along the bottom */
 .ct-step-text { margin: 12px 0 14px; }
