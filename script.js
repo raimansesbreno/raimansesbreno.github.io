@@ -197,8 +197,15 @@
         notes)));
   })();
 
+  // your tools (skills in content.js): a plain list, or groups like { "Code": [...], "Editing": [...] }
+  var skillGroups = (Array.isArray(S.skills) ? [{ name: "", items: S.skills }]
+    : Object.keys(S.skills || {}).map(function (k) { return { name: k, items: S.skills[k] }; }))
+    .map(function (g) { return { name: g.name, items: (Array.isArray(g.items) ? g.items : []).filter(has) }; })
+    .filter(function (g) { return g.items.length; });
+  var allSkills = [].concat.apply([], skillGroups.map(function (g) { return g.items; }));
+
   /* ---------- scrolling ribbon ---------- */
-  var ribbonWords = (Array.isArray(S.marquee) && S.marquee.length) ? S.marquee : (S.skills || []);
+  var ribbonWords = (Array.isArray(S.marquee) && S.marquee.length) ? S.marquee : allSkills;
   var marquee = $("#marquee");
   if (ribbonWords.length) {
     var half = [];
@@ -719,9 +726,13 @@
     : h("span", { class: "portrait-initials", "aria-hidden": "true" }, initials(S.name || "Your Name"))));
   var aboutText = $("#about-text");
   (S.about || []).forEach(function (para) { if (has(para)) aboutText.appendChild(h("p", null, para)); });
+  // each group of tools gets its name beside (or, on phones, above) its chips
   var skillsEl = $("#skills");
-  (S.skills || []).forEach(function (s) { skillsEl.appendChild(h("li", null, s)); });
-  if (!(S.skills || []).length) skillsEl.parentNode.remove();
+  skillGroups.forEach(function (g) {
+    var chips = h("ul", { class: "chips" }, g.items.map(function (s) { return h("li", null, s); }));
+    skillsEl.appendChild(has(g.name) ? h("div", { class: "skill-group" }, h("h4", null, g.name), chips) : chips);
+  });
+  if (!allSkills.length) skillsEl.parentNode.remove();
 
   /* ---------- contact ---------- */
   var ctPanel = $("#ct-panel");

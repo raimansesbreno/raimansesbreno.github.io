@@ -75,22 +75,33 @@ window.SITE = {
 
   /* ---------- About section ---------- */
   about: [
-    "Write two or three short paragraphs about yourself here: who you work with, what kind of problems you solve, and what clients can expect when they hire you.",
-    "Clients care most about results, so mention how you work: clear communication, regular updates, and tools that are easy to hand over.",
+    "I'm a Computer Science graduate and freelancer working where technology meets creativity. I build custom web apps and automations for businesses, and I edit videos and create content for brands and creators.",
+    "On the tech side, I turn slow, manual work into reliable tools your team can use every day. On the creative side, I edit videos that keep people watching, drawing on what I've learned creating content and streaming live to my own audience.",
+    "Whichever you need, you can count on clear communication, regular updates and on-time delivery, with work that's polished, easy to use and ready to hand over.",
   ],
-  // These also scroll across the dark ribbon under the hero.
-  skills: [
-    "Google Apps Script",
-    "JavaScript",
-    "HTML & CSS",
-    "Google Sheets",
-    "Google Drive",
-    "Node.js",
-    "SQL",
-    "Chart.js",
-    "three.js",
-    "Git & GitHub",
-  ],
+  // "Tools I love working with" in the About section, in groups: "Group name": [ its tools ].
+  // They also scroll across the dark ribbon under the hero.
+  skills: {
+    "Code": [
+      "Google Apps Script",
+      "JavaScript",
+      "HTML & CSS",
+      "Google Sheets",
+      "Google Drive",
+      "Node.js",
+      "SQL",
+      "Chart.js",
+      "three.js",
+      "Git & GitHub",
+    ],
+    "Content, editing & streaming": [
+      "CapCut",
+      "Adobe Premiere Pro",
+      "Canva",
+      "OBS Studio",
+      "Adobe Photoshop",
+    ],
+  },
 
   /* ---------- Services ----------
      icon: web | automation | data | support | mobile | design
