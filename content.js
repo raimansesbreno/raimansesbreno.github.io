@@ -199,7 +199,7 @@ window.SITE = {
         "Responsive design with light and dark themes",
       ],
       live: "",
-      code: "https://github.com/Raiman1024/Inventory-System-Project",
+      code: "", // left empty: no "View code" button
       image: "images/inventory/01-sign-in.webp",
       gallery: [
         { src: "images/inventory/01-sign-in.webp", caption: "Sign-in page" },
@@ -245,7 +245,7 @@ window.SITE = {
         "A turtle-race prize draw for the big screen and a 3D arcade game (three.js) with live scores",
       ],
       live: "",
-      code: "https://github.com/Raiman1024/Block-Screening-Form-Checker-Raffle-and-Game-Project",
+      code: "", // left empty: no "View code" button
       image: "images/block-screening/web/01-countdown.webp",
       gallery: [
         { src: "images/block-screening/web/01-countdown.webp", caption: "Registration page: a live countdown to when registration closes, with Register and Trailer buttons" },
