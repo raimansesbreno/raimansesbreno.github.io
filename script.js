@@ -353,7 +353,10 @@
       onclick: function () { go(idx - 1, true); } }, icon("prev"));
     var next = h("button", { type: "button", class: "g-nav g-next", "aria-label": "Next screenshot",
       onclick: function () { go(idx + 1, true); } }, icon("next"));
-    var caption = h("p", { class: "g-caption" });
+    // every caption sits in the same spot and only the current one shows, so the space under the
+    // screenshots is always as tall as the longest caption: the box keeps one size as you swipe
+    var capLines = shots.map(function (s) { return h("span", null, s.caption || ""); });
+    var caption = h("p", { class: "g-caption" }, capLines);
     var count = h("span", { class: "g-count" });
     var thumbs = opts.thumbs ? shots.map(function (s, n) {
       return h("button", { type: "button", class: "g-thumb",
@@ -370,7 +373,7 @@
 
     function show(n) {
       idx = n;
-      caption.textContent = shots[n].caption || "";
+      capLines.forEach(function (c, k) { c.classList.toggle("is-on", k === n); });
       count.textContent = pad(n + 1) + " / " + pad(shots.length);
       prev.disabled = n === 0;
       next.disabled = n === shots.length - 1;
@@ -381,11 +384,17 @@
         if (k === n) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
       });
     }
-    function centerThumb() { // keep the current thumbnail in view
+    // keeps the thumbnail strip in step with the screenshots: at is where the screenshots are
+    // (2.4 = 40% of the way from the third to the fourth), and the strip glides along with it,
+    // so the current thumbnail stays in the middle even in the middle of a swipe
+    function followThumbs(at) {
       if (!strip || !strip.clientWidth) return;
-      var t = thumbs[idx];
-      strip.scrollLeft = Math.max(0, t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2);
+      var a = Math.max(0, Math.min(thumbs.length - 1, Math.floor(at))), b = Math.min(thumbs.length - 1, a + 1);
+      var k = Math.max(0, Math.min(1, at - a));
+      var mid = function (t) { return t.offsetLeft + t.offsetWidth / 2; };
+      strip.scrollLeft = Math.max(0, mid(thumbs[a]) + (mid(thumbs[b]) - mid(thumbs[a])) * k - strip.clientWidth / 2);
     }
+    function centerThumb() { followThumbs(idx); } // the current thumbnail in the middle
     // Arrows, thumbnails and keys switch instantly with a short slide-in. (Scripted smooth
     // scrolling gets cut short by other scrolling on the page; finger swipes still glide.)
     function go(n, animate) {
@@ -401,19 +410,18 @@
         img.classList.add(n > from ? "g-in-right" : "g-in-left");
       }
     }
-    var settleTimer = null;
+    // a swipe: the counter, caption and highlighted thumbnail switch halfway between two screenshots,
+    // and the thumbnail strip moves along with the finger, frame by frame
     track.addEventListener("scroll", function () {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(function () {
-          ticking = false;
-          var n = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-          if (n !== idx && n >= 0 && n < shots.length) show(n);
-        });
-      }
-      // move the thumbnail strip once a swipe has come to rest
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(centerThumb, 150);
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        var at = track.scrollLeft / Math.max(1, track.clientWidth);
+        var n = Math.round(at);
+        if (n !== idx && n >= 0 && n < shots.length) show(n);
+        followThumbs(at);
+      });
     }, { passive: true });
     root.addEventListener("keydown", function (e) {
       if (!isArrow(e)) return;
@@ -1230,6 +1238,39 @@
      The opening and the tour hold still on screen while scrolling plays them (the motion is below,
      after the film scrolling). For people whose device asks for less motion it is all simply laid
      out, every point and label showing at once. */
+  /* phones: in a project tour ("Take a closer look") a quick flick would race past several points in a
+     moment. So going down, each swipe moves a tour on by one point at most: a flick that would carry on
+     further stops at the next point, and the next swipe goes on from there. Going back up stays free,
+     and a tap on a link (like the tab bar) still glides straight to its section. */
+  var pace = (function () {
+    var html = document.documentElement, touching = false, live = false, holding = false, timer = 0;
+    function letGo() {
+      clearTimeout(timer);
+      timer = 0;
+      if (holding) { holding = false; html.classList.remove("sl-hold"); }
+    }
+    function lift() {
+      touching = false;
+      if (holding) { clearTimeout(timer); timer = setTimeout(letGo, 120); }
+    }
+    window.addEventListener("touchstart", function () { touching = true; live = true; letGo(); }, { passive: true });
+    window.addEventListener("touchend", lift, { passive: true });
+    window.addEventListener("touchcancel", lift, { passive: true });
+    document.addEventListener("click", function () { live = false; }, true); // a tap: whatever it scrolls is meant
+    return {
+      live: function () { return live; }, // the page is moving under a swipe (or what's left of one)
+      // stops the flick or drag where it is, at y: the page can't scroll for a moment, so the browser
+      // drops what's left of the flick (a finger still dragging is held until it lets go)
+      hold: function (y) {
+        holding = true;
+        html.classList.add("sl-hold");
+        window.scrollTo({ top: y, behavior: "instant" });
+        clearTimeout(timer);
+        if (!touching) timer = setTimeout(letGo, 120);
+      },
+    };
+  })();
+
   var spots = (function buildSpotlights() {
     var first = $("#spotlight");
     if (!first) return [];
@@ -1402,6 +1443,8 @@
         dots: dots, cards: cards, paths: paths, svg: svg, bar: scrub.firstChild, count: -1,
       };
       sec.appendChild(tour.el);
+      // the point showing when a swipe begins: going down, that swipe shows at most the one after it
+      window.addEventListener("touchstart", function () { tour.from = tourAt(window.scrollY).count; }, { passive: true });
       tImg.addEventListener("load", function () { layout(); });
       if ("ResizeObserver" in window) new ResizeObserver(function () { lines(); }).observe(stageEl);
     }
@@ -1561,12 +1604,30 @@
       if (k !== chapter.key) { chapter.key = k; chapter.el.style.setProperty("--t", k); }
       chapter.ruler.style.transform = "translate3d(" + (-(vh - top) * 0.15).toFixed(1) + "px,0,0)";
     }
+    // where the tour is with the page scrolled to y: how far through (p), and how many points show.
+    // Each point has an equal share of the scroll (band); the last one also keeps the rest
+    function tourAt(y) {
+      var top = docTop(tour.el), run = Math.max(1, tour.el.offsetHeight - window.innerHeight);
+      var p = clamp01((y - top) / run);
+      return { top: top, run: run, band: run / (tour.n + 1), p: p,
+        count: Math.max(0, Math.min(tour.n, Math.ceil(p * (tour.n + 1) - 0.4))) };
+    }
     function playTour(vh, y) {
       var top = docTop(tour.el) - y, height = tour.el.offsetHeight;
       if (top > vh || top + height < 0) return;
-      var p = clamp01(-top / Math.max(1, height - vh));
-      tour.bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
-      step(Math.max(0, Math.min(tour.n, Math.ceil(p * (tour.n + 1) - 0.4))));
+      var at = tourAt(y);
+      // phones, going down: past the point after the one the swipe began on, the swipe stops there
+      if (onPhone() && pace.live() && tour.from < tour.n) {
+        var k = tour.from + 1;
+        var edge = k < tour.n ? at.top + (k + 0.4) * at.band : at.top + at.run; // just past it, the next would show
+        if (y > edge + 1) {
+          y = Math.round(at.top + (k - 0.1) * at.band); // the middle of point k's share
+          pace.hold(y);
+          at = tourAt(y);
+        }
+      }
+      tour.bar.style.transform = "scaleX(" + at.p.toFixed(4) + ")";
+      step(at.count);
     }
     // light up the first "count" points (the last of them is the current one)
     function step(count) {

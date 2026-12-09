@@ -37,6 +37,7 @@ html {
   background: var(--bg);
 }
 html.no-scroll { overflow: hidden; }
+html.sl-hold { overflow: hidden; } /* phones: for a moment, a flick through a project tour stops at its next point (script.js) */
 body {
   margin: 0;
   font-family: var(--sans);
@@ -1563,7 +1564,10 @@ button.g-slide { cursor: zoom-in; }
 .g-prev { left: 12px; }
 .g-next { right: 12px; }
 .g-info { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 4px 20px 10px; }
-.g-caption { font-size: .92rem; font-weight: 500; color: #d4d4d8; }
+.g-caption { display: grid; flex: 1 1 auto; min-width: 0; font-size: .92rem; font-weight: 500; color: #d4d4d8; }
+/* all the captions in one spot, only the current one showing: the box stays the height of the longest (script.js) */
+.g-caption > span { grid-area: 1 / 1; visibility: hidden; }
+.g-caption > span.is-on { visibility: visible; }
 .g-count { margin-left: auto; font-family: var(--mono); font-size: .78rem; color: var(--dim); white-space: nowrap; }
 .g-thumbs { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 2px 20px 4px; scrollbar-width: none; }
 .g-thumb {
