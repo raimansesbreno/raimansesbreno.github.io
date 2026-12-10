@@ -1244,7 +1244,7 @@
      and a tap on a link (like the tab bar) still glides straight to its section. */
   // This must never get in the way: the page is only ever held for a moment, and a browser that won't
   // move the page here (or fails to) is left to scroll as it likes from then on.
-  var pace = (function () {
+  var flickPace = (function () {
     var html = document.documentElement, live = false, off = false, timer = 0;
     function letGo() { clearTimeout(timer); timer = 0; html.classList.remove("sl-hold"); }
     window.addEventListener("touchstart", function () { live = true; letGo(); }, { passive: true });
@@ -1617,7 +1617,7 @@
       if (top > vh || top + height < 0) return;
       var at = tourAt(y), holdAt = -1;
       // phones, going down: past the point after the one the swipe began on, the swipe stops there
-      if (onPhone() && pace.live() && tour.from < tour.n) {
+      if (onPhone() && flickPace.live() && tour.from < tour.n) {
         var k = tour.from + 1;
         var edge = k < tour.n ? at.top + (k + 0.4) * at.band : at.top + at.run; // just past it, the next would show
         if (y > edge + 1) {
@@ -1628,7 +1628,7 @@
       // the tour is drawn first, so the camera and the details always follow, whatever happens next
       tour.bar.style.transform = "scaleX(" + at.p.toFixed(4) + ")";
       step(at.count, at.wide);
-      if (holdAt >= 0) pace.hold(holdAt);
+      if (holdAt >= 0) flickPace.hold(holdAt);
     }
     // light up the first "count" points (the last of them is the current one). Zoomed in, only the
     // current label's line shows (the other points may be out of the picture); pulled back (wide),
@@ -1896,8 +1896,8 @@
     });
     // the timing follows how many answers there are (in seconds from the start). Each answer gets
     // 0.55s before the next one pushes it out: the "iq-pain" steps in style.css are built around that.
-    var pace = 0.55, firstPain = 0.35;
-    var qOut = pains.length ? firstPain + (pains.length - 1) * pace + 0.8 : (has(question) ? 1 : 0);
+    var painGap = 0.55, firstPain = 0.35;
+    var qOut = pains.length ? firstPain + (pains.length - 1) * painGap + 0.8 : (has(question) ? 1 : 0);
     var aIn = qOut + 0.1, introLength = aIn + 1.55;
     intro.style.setProperty("--q-out", qOut.toFixed(2) + "s");
     intro.style.setProperty("--a-in", aIn.toFixed(2) + "s");
