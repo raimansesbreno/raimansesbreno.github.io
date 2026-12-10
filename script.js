@@ -94,6 +94,8 @@
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     prev: '<path d="M15 5l-7 7 7 7"/>',
     next: '<path d="M9 5l7 7-7 7"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="2.6"/>',
     // contact form
     user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.8 8.2 6 8.2-6"/>',
@@ -1232,42 +1234,13 @@
          and a few facts float in around it.
        highlights: tiles with a title, a line and a screenshot, coming in one after another.
        a chapter word: one huge glowing word over a ruler, its letters closing up as it rises.
-       the tour: the main screen in a viewfinder. Scrolling lights up its labelled points one by one,
-         each joined to its point by a line (on phones the screen slides to each point instead).
+       the tour ("Take a closer look"): the main screen in a viewfinder. While it's on screen it plays
+         by itself: the camera zooms in on each labelled point in turn and holds there long enough to
+         read its label (joined to its point by a line on computers), with buttons to pause or step.
        the modules: a strip of screens to flip through (or swipe), with their names underneath.
-     The opening and the tour hold still on screen while scrolling plays them (the motion is below,
-     after the film scrolling). For people whose device asks for less motion it is all simply laid
-     out, every point and label showing at once. */
-  /* phones: in a project tour ("Take a closer look") a quick flick would race past several points in a
-     moment. So going down, each swipe moves a tour on by one point at most: a flick that would carry on
-     further stops at the next point, and the next swipe goes on from there. Going back up stays free,
-     and a tap on a link (like the tab bar) still glides straight to its section. */
-  // This must never get in the way: the page is only ever held for a moment, and a browser that won't
-  // move the page here (or fails to) is left to scroll as it likes from then on.
-  var flickPace = (function () {
-    var html = document.documentElement, live = false, off = false, timer = 0;
-    function letGo() { clearTimeout(timer); timer = 0; html.classList.remove("sl-hold"); }
-    window.addEventListener("touchstart", function () { live = true; letGo(); }, { passive: true });
-    document.addEventListener("click", function () { live = false; }, true); // a tap: whatever it scrolls is meant
-    return {
-      live: function () { return live && !off; }, // the page is moving under a swipe (or what's left of one)
-      // stops the flick or drag at y: the page can't scroll for a moment, so the browser drops
-      // what's left of the flick
-      hold: function (y) {
-        try {
-          html.classList.add("sl-hold");
-          var was = html.style.scrollBehavior;
-          html.style.scrollBehavior = "auto"; // a jump, not a glide (style.css glides the page)
-          window.scrollTo(0, y);
-          html.style.scrollBehavior = was;
-          if (Math.abs(window.scrollY - y) > 2) off = true; // the browser didn't move the page
-        } catch (e) { off = true; }
-        clearTimeout(timer);
-        timer = setTimeout(letGo, off ? 0 : 120); // let go again in a moment, whatever happened
-      },
-    };
-  })();
-
+     The opening holds still on screen while scrolling plays it (the motion is below, after the film
+     scrolling). For people whose device asks for less motion it is all simply laid out, every point
+     and label showing at once. */
   var spots = (function buildSpotlights() {
     var first = $("#spotlight");
     if (!first) return [];
@@ -1418,7 +1391,7 @@
         return h("div", { class: "sl-card " + (top ? "sl-card-t" : "sl-card-b"), style: "--col:" + colOf[i] },
           h("h3", null, q.title), has(q.text) ? h("p", null, q.text) : null);
       });
-      var zoomEl = h("span", { class: "sl-frame-zoom", "aria-hidden": "true" }, "1.0×"); // how far the camera has zoomed in (phones)
+      var zoomEl = h("span", { class: "sl-frame-zoom", "aria-hidden": "true" }, "1.0×"); // how far the camera has zoomed in
       var finder = h("div", { class: "sl-frame" },
         has(T.label) ? h("span", { class: "sl-frame-tag", "aria-hidden": "true" }, T.label) : null, zoomEl, view);
       var svg = document.createElementNS(svgNS, "svg");
@@ -1431,19 +1404,28 @@
         return p;
       });
       var stageEl = h("div", { class: "sl-tour-stage", style: "--cols:" + cols }, finder, cards, svg);
-      var scrub = h("div", { class: "sl-scrub", "aria-hidden": "true" }, h("span"));
+      // under it, the controls: pause, back, a bar for each point (it fills up while that point shows;
+      // tap one to go to it) and on
+      var playBtn = h("button", { type: "button", class: "sl-ctl sl-play", "aria-label": "Pause the tour", "aria-pressed": "false" },
+        icon("pause"), icon("play"));
+      var prevBtn = h("button", { type: "button", class: "sl-ctl", "aria-label": "Previous point" }, icon("prev"));
+      var nextBtn = h("button", { type: "button", class: "sl-ctl", "aria-label": "Next point" }, icon("next"));
+      var segs = pts.map(function (q, i) {
+        return h("button", { type: "button", class: "sl-seg", "aria-label": "Point " + (i + 1) + ": " + q.title }, h("i"));
+      });
+      var ctrl = h("div", { class: "sl-ctrl is-held", role: "group", "aria-label": "Tour controls" },
+        playBtn, prevBtn, h("div", { class: "sl-segs" }, segs), nextBtn);
       tour = {
-        el: h("div", { class: "sl-tour", style: "--steps:" + pts.length }, h("div", { class: "sl-pin" },
+        el: h("div", { class: "sl-tour" }, h("div", { class: "sl-pin" },
           h("div", { class: "container sl-tour-head" }, h("p", { class: "label" }, has(T.kicker) ? T.kicker : "Take a closer look")),
-          stageEl, scrub)),
+          stageEl, ctrl)),
         stage: stageEl, view: view, canvas: canvas, img: tImg, crop: crop, pts: pts, n: pts.length, zoom: zoomEl,
-        dots: dots, cards: cards, paths: paths, svg: svg, bar: scrub.firstChild, count: -1,
+        dots: dots, cards: cards, paths: paths, svg: svg, ctrl: ctrl, segs: segs, count: -1,
       };
       sec.appendChild(tour.el);
-      // the point showing when a swipe begins: going down, that swipe shows at most the one after it
-      window.addEventListener("touchstart", function () { tour.from = tourAt(window.scrollY).count; }, { passive: true });
       tImg.addEventListener("load", function () { layout(); });
       if ("ResizeObserver" in window) new ResizeObserver(function () { lines(); }).observe(stageEl);
+      if (moving) autoplay(playBtn, prevBtn, nextBtn);
     }
 
     /* the modules: a strip of screens to flip through */
@@ -1601,34 +1583,73 @@
       if (k !== chapter.key) { chapter.key = k; chapter.el.style.setProperty("--t", k); }
       chapter.ruler.style.transform = "translate3d(" + (-(vh - top) * 0.15).toFixed(1) + "px,0,0)";
     }
-    // where the tour is with the page scrolled to y: how far through (p), and how many points show.
-    // Each point has an equal share of the scroll (band); the last one also keeps the rest. Computers
-    // and tablets have one more share at the end (style.css), where the camera pulls back to show the
-    // whole screen with every label joined to its point (wide)
-    function tourAt(y) {
-      var top = docTop(tour.el), run = Math.max(1, tour.el.offsetHeight - window.innerHeight);
-      var parts = tour.n + (onPhone() ? 1 : 2);
-      var p = clamp01((y - top) / run), f = p * parts;
-      return { top: top, run: run, band: run / parts, p: p,
-        count: Math.max(0, Math.min(tour.n, Math.ceil(f - 0.4))), wide: !onPhone() && f > tour.n + 0.8 };
-    }
-    function playTour(vh, y) {
-      var top = docTop(tour.el) - y, height = tour.el.offsetHeight;
-      if (top > vh || top + height < 0) return;
-      var at = tourAt(y), holdAt = -1;
-      // phones, going down: past the point after the one the swipe began on, the swipe stops there
-      if (onPhone() && flickPace.live() && tour.from < tour.n) {
-        var k = tour.from + 1;
-        var edge = k < tour.n ? at.top + (k + 0.4) * at.band : at.top + at.run; // just past it, the next would show
-        if (y > edge + 1) {
-          holdAt = Math.round(at.top + (k - 0.1) * at.band); // the middle of point k's share
-          at = tourAt(holdAt);
-        }
+    // The tour plays by itself while it's on screen (scrolling just brings it into view): the camera
+    // zooms in on each point in turn and stays long enough to read its label, then glides on. Computers
+    // and tablets end on the whole screen with every label joined to its point, then it all starts over.
+    // It stops when scrolled away (and goes on from there when back), and the buttons under it pause it,
+    // step back or on, or jump to a point (each point's bar fills up while it shows).
+    function autoplay(playBtn, prevBtn, nextBtn) {
+      var at = -1, shown = !("IntersectionObserver" in window), paused = false;
+      var timer = 0, started = 0, left = 0;
+      function stops() { return tour.n + (onPhone() ? 0 : 1); } // the points, then (computers) the whole screen
+      // time to read a point: about 15 letters a second after the camera arrives, between 4.5s and 8s
+      function holdFor(i) {
+        if (i >= tour.n) return 6500;
+        var q = tour.pts[i], letters = String(q.title || "").length + String(q.text || "").length;
+        return Math.round(Math.max(4500, Math.min(8000, 1800 + letters * 55)));
       }
-      // the tour is drawn first, so the camera and the details always follow, whatever happens next
-      tour.bar.style.transform = "scaleX(" + at.p.toFixed(4) + ")";
-      step(at.count, at.wide);
-      if (holdAt >= 0) flickPace.hold(holdAt);
+      function go(i) {
+        var all = stops();
+        started = 0;
+        at = ((i % all) + all) % all;
+        if (at >= tour.n) step(tour.n, true); else step(at + 1, false);
+        left = holdFor(at);
+        tour.segs.forEach(function (s, k) {
+          s.classList.toggle("is-done", at >= tour.n || k < at);
+          s.classList.remove("is-now");
+          s.removeAttribute("aria-current");
+          if (k !== at) return;
+          s.style.setProperty("--hold", left + "ms");
+          void s.offsetWidth; // so its bar starts filling from empty again
+          s.classList.add("is-now");
+          s.setAttribute("aria-current", "step");
+        });
+        run();
+      }
+      // counts down what's showing, if the tour is playing; the countdown keeps what's left when it stops
+      function run() {
+        clearTimeout(timer);
+        if (started) { left = Math.max(400, left - (Date.now() - started)); started = 0; }
+        var on = shown && !paused && !document.hidden;
+        tour.ctrl.classList.toggle("is-held", !on); // the bar stops filling
+        tour.ctrl.classList.toggle("is-paused", paused); // the button shows play
+        if (!on) return;
+        if (at < 0) { go(0); return; } // first time on screen
+        started = Date.now();
+        timer = setTimeout(function () { go(at + 1); }, left);
+      }
+      function stopCount() { if (started) run(); }
+      playBtn.addEventListener("click", function () {
+        paused = !paused;
+        playBtn.setAttribute("aria-pressed", String(paused));
+        playBtn.setAttribute("aria-label", paused ? "Play the tour" : "Pause the tour");
+        run();
+      });
+      prevBtn.addEventListener("click", function () { go(at < 0 ? stops() - 1 : at - 1); });
+      nextBtn.addEventListener("click", function () { go(at + 1); });
+      tour.segs.forEach(function (s, k) { s.addEventListener("click", function () { go(k); }); });
+      document.addEventListener("visibilitychange", function () { if (document.hidden) stopCount(); else run(); });
+      if (!shown) {
+        // on screen: once the screen part is in the middle of the view (not just peeking in at an edge)
+        new IntersectionObserver(function (entries) {
+          var was = shown;
+          shown = entries[entries.length - 1].isIntersecting;
+          if (shown !== was) { if (shown) run(); else stopCount(); }
+        }, { rootMargin: "-30% 0px -30% 0px" }).observe(tour.stage);
+      }
+      // a phone turned sideways (or a window narrowed) may have one stop less
+      tour.fit = function () { if (at >= stops()) go(0); };
+      run();
     }
     // light up the first "count" points (the last of them is the current one). Zoomed in, only the
     // current label's line shows (the other points may be out of the picture); pulled back (wide),
@@ -1727,6 +1748,7 @@
         tour.stage.style.setProperty("--ar", ar.toFixed(4));
         tour.canvas.style.width = moving && onPhone() ? Math.ceil(Math.max(tour.view.clientWidth, tour.view.clientHeight * ar)) + "px" : "";
         if (!moving) step(tour.n, true);
+        if (tour.fit) tour.fit();
         pan();
         lines();
       }
@@ -1739,7 +1761,6 @@
       var vh = window.innerHeight, y = window.scrollY;
       if (open) playOpen(vh, y);
       if (chapter) playChapter(vh, y);
-      if (tour) playTour(vh, y);
     }
     return { frame: frame, layout: layout };
   }

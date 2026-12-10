@@ -37,7 +37,6 @@ html {
   background: var(--bg);
 }
 html.no-scroll { overflow: hidden; }
-html.sl-hold { overflow: hidden; } /* phones: for a moment, a flick through a project tour stops at its next point (script.js) */
 body {
   margin: 0;
   font-family: var(--sans);
@@ -1998,9 +1997,10 @@ dialog.lightbox::backdrop { background: transparent; }
 /* =========================================================
    PROJECT SPOTLIGHT (after the project cards)
    A product-launch style tour of one project, built by script.js from "spotlight" in content.js.
-   The opening and the tour hold still on screen (pinned) while scrolling plays them: that only
-   happens when the page has the class "fx" (script.js adds it unless the device asks for less
-   motion). Without it, everything is simply laid out in order, all showing at once.
+   The opening holds still on screen (pinned) while scrolling plays it, and the tour plays by itself
+   while it is on screen: that only happens when the page has the class "fx" (script.js adds it
+   unless the device asks for less motion). Without it, everything is simply laid out in order, all
+   showing at once.
    ========================================================= */
 .spotlight { position: relative; }
 .sl-pin { position: relative; }
@@ -2152,10 +2152,10 @@ dialog.lightbox::backdrop { background: transparent; }
 }
 .sl-chapter-text { margin-top: 26px; padding: 0 24px; font-size: clamp(1.05rem, 1.6vw, 1.3rem); color: var(--muted); }
 
-/* the tour: the main screen in a viewfinder, its points lit up one by one and joined to their labels */
+/* the tour: the main screen in a viewfinder, its points lit up one by one and joined to their labels.
+   It plays by itself (script.js), so it is just one screen tall and scrolls by like the rest */
 .sl-tour .sl-pin { display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 3.5vh, 40px); padding: clamp(40px, 6vw, 80px) 0 0; }
-.fx .sl-tour { height: calc(100vh + (var(--steps, 5) + 2) * 42vh); } /* a share for each point, and one at the end to see the whole screen again */
-.fx .sl-tour .sl-pin { padding: 64px 0 28px; }
+.fx .sl-tour .sl-pin { position: relative; height: auto; min-height: 100vh; min-height: 100svh; padding: 64px 0 28px; }
 .sl-tour-head { text-align: center; }
 .sl-tour-head .label { margin: 0; }
 /* the labels sit in a row above the screen and a row below it (script.js picks each one's column) */
@@ -2166,7 +2166,7 @@ dialog.lightbox::backdrop { background: transparent; }
 .sl-frame {
   position: relative; z-index: 1; grid-column: 1 / -1; grid-row: 2; justify-self: center; padding: 14px;
   /* as wide as the page allows, and short enough to leave room for the labels on smaller screens */
-  width: min(100%, calc((100vh - 470px) * var(--ar, 3) + 28px));
+  width: min(100%, calc((100vh - 490px) * var(--ar, 3) + 28px));
 }
 .sl-frame::before { /* the viewfinder's corners */
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -2244,9 +2244,34 @@ dialog.lightbox::backdrop { background: transparent; }
   .fx .sl-tour-stage.is-wide .sl-card.is-on { opacity: 1; }
   .fx .sl-tour-stage.is-wide .sl-lines path.is-on { stroke: rgba(var(--accent-rgb), .55); }
 }
-.sl-scrub { display: none; }
-.fx .sl-scrub { display: block; width: min(420px, 60%); height: 2px; margin: 0 auto; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .1); }
-.sl-scrub span { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: scaleX(0); transform-origin: left; }
+/* under the tour: pause or play, back, a bar for each point (it fills up while that point shows, and
+   takes you to it when tapped) and on */
+.sl-ctrl { display: none; }
+.fx .sl-ctrl { display: flex; align-items: center; gap: 10px; width: min(560px, 100% - 40px); margin: 0 auto; }
+.sl-ctl {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
+  font-size: 16px; color: var(--text); background: rgba(18, 18, 22, .86); border: 1px solid var(--line);
+  transition: color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.sl-ctl:active { transform: scale(.92); }
+.sl-ctl:focus-visible, .sl-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sl-play { color: var(--accent-ink); background: var(--accent); border-color: transparent; box-shadow: 0 0 18px rgba(var(--accent-rgb), .35); }
+.sl-play .icon:last-child, .sl-ctrl.is-paused .sl-play .icon:first-child { display: none; } /* pause while playing, play while paused */
+.sl-ctrl.is-paused .sl-play .icon:last-child { display: block; }
+.sl-segs { flex: 1; min-width: 0; display: flex; gap: 6px; }
+.sl-seg { flex: 1; min-width: 0; display: flex; align-items: center; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sl-seg i { position: relative; display: block; width: 100%; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, .14); transition: background .3s ease, height .3s ease; }
+.sl-seg i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.sl-seg.is-done i::after { transform: none; opacity: .45; }
+.sl-seg.is-now i { height: 5px; background: rgba(var(--accent-rgb), .25); } /* a little thicker: the one showing */
+.sl-seg.is-now i::after { animation: sl-seg-fill var(--hold, 5s) linear both; box-shadow: 0 0 8px var(--accent); }
+.sl-ctrl.is-held .sl-seg.is-now i::after { animation-play-state: paused; }
+@keyframes sl-seg-fill { from { transform: scaleX(0); } to { transform: none; } }
+@media (hover: hover) and (pointer: fine) {
+  .sl-ctl:not(.sl-play):hover { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); }
+  .sl-play:hover { box-shadow: 0 0 26px rgba(var(--accent-rgb), .55); }
+  .sl-seg:hover i { background: rgba(255, 255, 255, .28); }
+}
 
 /* the modules: a strip of screens, the current one in the middle and its neighbours peeking in */
 .sl-mods { padding-bottom: clamp(96px, 12vw, 150px); }
@@ -2338,8 +2363,7 @@ dialog.lightbox::backdrop { background: transparent; }
   .fx .sl-dot.is-now::before { opacity: 1; }
   .fx .sl-dot::after { left: -36px; top: -24px; width: 72px; height: 48px; border-radius: 10px; }
   .fx .sl-dot::before, .fx .sl-dot::after { translate: var(--nx, 0px) var(--ny, 0px); } /* kept inside the frame (script.js) */
-  .fx .sl-tour { height: calc(100vh + (var(--steps, 5) + 1) * 36vh); }
-  .fx .sl-tour .sl-pin { padding: 56px 0 24px; justify-content: center; }
+  .fx .sl-tour .sl-pin { padding: 56px 0 calc(96px + env(safe-area-inset-bottom)); justify-content: center; } /* clear of the tab bar */
   .sl-tour-stage { width: min(var(--maxw), 100% - 40px); grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .sl-frame { grid-column: 1; grid-row: 1; padding: 10px; margin-top: 22px; }
   .sl-card, .sl-card-t, .sl-card-b { grid-column: 1; grid-row: auto; align-self: auto; }
