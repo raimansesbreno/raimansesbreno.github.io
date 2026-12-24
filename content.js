@@ -32,9 +32,9 @@ window.SITE = {
   // The screenshots floating in 3D under the headline: a big browser window in front, a second
   // window behind it and a phone. Wide screenshots work best for main and back, a tall one for phone.
   heroShots: {
-    main: "images/inventory/03-dashboard.webp",
-    back: "images/block-screening/web/09-admin-console.webp",
-    phone: "images/block-screening/mobile/06-door-scanner.webp",
+    main: "images/hris/web/01-sign-in.webp",
+    back: "images/inventory/01-sign-in.webp",
+    phone: "images/block-screening/mobile/05-scanner-sign-in.webp",
   },
   // Little notes floating beside those screenshots. icon: mail | sheet | chat | plan | check
   // (delete a line to show fewer, or leave the list empty to hide them)
@@ -313,13 +313,18 @@ window.SITE = {
       ],
       mobileGallery: [
         { src: "images/hris/mobile/01-sign-in.webp", caption: "Sign-in on a phone" },
+        { src: "images/hris/mobile/07-admin-overview.webp", caption: "Admin overview: who's in, late or on leave today" },
+        { src: "images/hris/mobile/09-admin-employees.webp", caption: "Employees: who's in today, with each time in and out" },
+        { src: "images/hris/mobile/10-admin-payroll.webp", caption: "Payroll: payslips prepared and awaiting signatures" },
+        { src: "images/hris/mobile/08-leave-review.webp", caption: "Reviewing leave requests on a phone" },
+        { src: "images/hris/mobile/11-overtime-review.webp", caption: "Overtime filings to review" },
+        { src: "images/hris/mobile/12-incident-reports.webp", caption: "Incident reports to review" },
+        { src: "images/hris/mobile/13-announcement-calendar.webp", caption: "Announcement calendar for admins" },
         { src: "images/hris/mobile/02-employee-dashboard.webp", caption: "Employee dashboard, laid out for phones" },
         { src: "images/hris/mobile/03-attendance-calendar.webp", caption: "Attendance calendar: each day's time in and out" },
         { src: "images/hris/mobile/04-leave-filing.webp", caption: "Filing a leave request" },
         { src: "images/hris/mobile/05-payslips.webp", caption: "Payslips and the next payday" },
         { src: "images/hris/mobile/06-announcements.webp", caption: "Announcements, events and holidays" },
-        { src: "images/hris/mobile/07-admin-overview.webp", caption: "Admin overview: who's in, late or on leave today" },
-        { src: "images/hris/mobile/08-leave-review.webp", caption: "Reviewing leave requests on a phone" },
       ],
     },
   ],
