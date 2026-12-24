@@ -277,7 +277,7 @@ window.SITE = {
       title: "HRIS: HR & Payroll System",
       category: "HR System",
       year: "2026",
-      client: "",
+      client: "Employee & admin portal",
       summary:
         "Attendance, leave, overtime, incident reports and payroll in one web app, with separate views for employees and admins and layouts made for both computers and phones.",
       tags: ["Node.js", "Express", "SQLite", "JavaScript", "HTML & CSS", "ExcelJS"],
