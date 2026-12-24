@@ -272,6 +272,56 @@ window.SITE = {
         { src: "images/block-screening/mobile/08-game-space.webp", caption: "At 3 km the game turns into a space shooter" },
       ],
     },
+    {
+      featured: true,
+      title: "HRIS: HR & Payroll System",
+      category: "HR System",
+      year: "2026",
+      client: "",
+      summary:
+        "Attendance, leave, overtime, incident reports and payroll in one web app, with separate views for employees and admins and layouts made for both computers and phones.",
+      tags: ["Node.js", "Express", "SQLite", "JavaScript", "HTML & CSS", "ExcelJS"],
+      challenge:
+        "Bring time records, leave and overtime filings, incident reports and payslips together in one place, so HR reviews requests and prepares payroll from the same records employees see.",
+      solution:
+        "A Node.js and Express web app that keeps its data in a single SQLite file, so there's no separate database server to set up. Employees time in and out with a photo, file requests and sign their payslips online. Admins see who's in, late, absent or on leave, approve or decline filings, and prepare payroll from the attendance and approved overtime already in the system.",
+      highlights: [
+        "Photo Time In and Time Out, with a monthly summary and an attendance calendar",
+        "Leave, overtime and incident reports filed online, each with its status and history",
+        "Payslips for the 15th and 30th built from attendance, approved overtime and holidays, then signed online",
+        "Automatic payroll that holds a payslip for HR when something is unsettled or the pay looks unusual",
+        "13th month pay worked out from each employee's basic pay for the year",
+        "Announcements with polls, events and holidays on a calendar, and posts employees acknowledge",
+      ],
+      live: "",
+      code: "", // left empty: no "View code" button
+      image: "images/hris/web/01-sign-in.webp",
+      // (the people and amounts in these screenshots are made up)
+      gallery: [
+        { src: "images/hris/web/01-sign-in.webp", caption: "Sign-in page" },
+        { src: "images/hris/web/02-admin-overview.webp", caption: "Admin overview: today's attendance and what's waiting for review" },
+        { src: "images/hris/web/03-employees.webp", caption: "Employees: the day's time records, with an attendance download" },
+        { src: "images/hris/web/04-payroll.webp", caption: "Payroll: payslips for the 15th and the 30th, awaiting signatures" },
+        { src: "images/hris/web/05-leave-review.webp", caption: "Leave requests to approve or reject" },
+        { src: "images/hris/web/06-overtime-review.webp", caption: "Overtime filings, beside that day's time in and out" },
+        { src: "images/hris/web/07-incident-reports.webp", caption: "Incident reports to resolve or dismiss" },
+        { src: "images/hris/web/08-announcement-calendar.webp", caption: "Announcement calendar with holidays and company news" },
+        { src: "images/hris/web/09-employee-dashboard.webp", caption: "Employee dashboard: today's shift, next payday and pending filings" },
+        { src: "images/hris/web/10-my-attendance.webp", caption: "My attendance: monthly summary and calendar" },
+        { src: "images/hris/web/11-leave-filing.webp", caption: "Filing a leave request" },
+        { src: "images/hris/web/12-my-payslips.webp", caption: "My payslips: take-home pay and what's left to sign" },
+      ],
+      mobileGallery: [
+        { src: "images/hris/mobile/01-sign-in.webp", caption: "Sign-in on a phone" },
+        { src: "images/hris/mobile/02-employee-dashboard.webp", caption: "Employee dashboard, laid out for phones" },
+        { src: "images/hris/mobile/03-attendance-calendar.webp", caption: "Attendance calendar: each day's time in and out" },
+        { src: "images/hris/mobile/04-leave-filing.webp", caption: "Filing a leave request" },
+        { src: "images/hris/mobile/05-payslips.webp", caption: "Payslips and the next payday" },
+        { src: "images/hris/mobile/06-announcements.webp", caption: "Announcements, events and holidays" },
+        { src: "images/hris/mobile/07-admin-overview.webp", caption: "Admin overview: who's in, late or on leave today" },
+        { src: "images/hris/mobile/08-leave-review.webp", caption: "Reviewing leave requests on a phone" },
+      ],
+    },
   ],
 
   /* ---------- Project spotlight ----------
